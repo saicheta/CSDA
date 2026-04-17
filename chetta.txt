@@ -1,0 +1,78 @@
+!pip install nltk
+import nltk
+nltk.download('punkt_tab')
+from nltk.tokenize import word_tokenize
+from nltk import pos_tag
+nltk.download('stopwords')
+from nltk.corpus import stopwords
+nltk.download('wordnet')
+from nltk.corpus import wordnet
+nltk.download('averaged_perceptron_tagger')
+import nltk
+nltk.download('averaged_perceptron_tagger_eng')
+
+
+# POS tagger dictionary
+pos_dict = {'J':wordnet.ADJ, 'V':wordnet.VERB, 'N':wordnet.NOUN,'R':wordnet.ADV}
+def token_stop_pos(text):
+ tags = pos_tag(word_tokenize(text))
+ newlist = []
+ for word, tag in tags:
+    if word.lower() not in set(stopwords.words('english')):
+     newlist.append(tuple([word, pos_dict.get(tag[0])]))
+ return newlist
+data['POS tagged'] = data['Reviews'].apply(token_stop_pos)
+data.head()
+
+
+from nltk.stem import WordNetLemmatizer
+wordnet_lemmatizer = WordNetLemmatizer()
+def lemmatize(pos_data):
+ lemma_rew = " "
+ for word, pos in pos_data:
+  if not pos:
+   lemma = word
+   lemma_rew = lemma_rew + " " + lemma
+  else:
+   lemma = wordnet_lemmatizer.lemmatize(word, pos=pos)
+   lemma_rew = lemma_rew + " " + lemma
+ return lemma_rew
+data['Lemma'] = data['POS tagged'].apply(lemmatize)
+data.head()
+
+
+!pip install TextBlob
+
+from textblob import TextBlob
+# function to calculate subjectivity
+def getSubjectivity(Review):
+ return TextBlob(Review).sentiment.subjectivity
+# function to calculate polarity
+def getPolarity(Review):
+ return TextBlob(Review).sentiment.polarity
+# function to analyze the reviews
+def analysis(score):
+ if score < 0:
+  return 'Sad'
+ elif score == 0:
+  return 'Neutral'
+ else:
+  return 'Happy'
+
+
+data['Polarity'] = data['Lemma'].apply(getPolarity)
+data['Analysis'] = data['Polarity'].apply(analysis)
+data.head()
+
+
+tb_counts = data.Analysis.value_counts()
+tb_counts
+
+
+import matplotlib.pyplot as plt
+%matplotlib inline
+tb_count= data.Analysis.value_counts()
+plt.figure(figsize=(10, 7))
+plt.pie(tb_counts.values, labels = tb_counts.index, explode = (0, 0, 0.25), autopct='%1.1f%%', shadow=False)
+print("Sentiment Analysis Using TextBlob")
+#plt.legend()
